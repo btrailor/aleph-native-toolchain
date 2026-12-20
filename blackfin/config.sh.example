@@ -1,0 +1,37 @@
+# config.sh.example — template for building Aleph's Blackfin modules natively.
+#
+# Copy to config.sh, fill in the paths, then:
+#
+#     source config.sh
+#     ./build-modules.sh
+#
+# (or just export the variables yourself; build-modules.sh reads them from
+#  the environment).
+
+# ---- required ---------------------------------------------------------------
+
+# A checkout of the Aleph synthesizer (https://github.com/btrailor/aleph).
+# Must contain bfin_lib/, dsp/, common/ and modules/.
+ALEPH_DIR=/path/to/aleph
+
+# The native ADI GCC 8.0.0 + Blackfin newlib toolchain.
+# Must contain bin/bfin-elf-gcc and bfin-elf/lib.
+# See docs/blackfin-native-spike.md for how to build it from
+# https://github.com/deanm1278/blackfin-plus-gnu
+BFIN_PREFIX=/path/to/bfin-toolchain/install
+
+# The open-source Blackfin LDR tool (GPL-2, ADI-authored):
+#   git clone https://github.com/neuschaefer/ldr-utils
+# It produces byte-identical output to ADI's proprietary bfin-elf-ldr.
+LDR=/path/to/ldr-utils/src/ldr
+
+# Directory containing the ADI fract*.h headers (fract2float_conv.h,
+# fract_typedef.h, ...). These are LGPL and come with the ADI VisualDSP++
+# distribution or the reference toolchain. They are deliberately NOT included
+# in this repository.
+ADI_INCLUDE=/path/to/adi-headers
+
+# ---- optional ---------------------------------------------------------------
+
+# Where the built LDR images and summary are written.
+OUT_DIR=./bfin-out

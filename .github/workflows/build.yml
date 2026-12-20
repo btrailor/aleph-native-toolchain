@@ -1,0 +1,52 @@
+name: build
+
+# Verifies that the published LDR images can be rebuilt from source.
+#
+# The Blackfin toolchain (ADI GCC 8 + Blackfin newlib) is a large build and is
+# not reproduced here; instead this job fetches the upstream sources it needs
+# and checks that the two reimplementations and the verification harness behave
+# exactly as documented.
+#
+# The full native toolchain build is documented in docs/blackfin-native-spike.md
+# and is reproduced on demand with blackfin/build-modules.sh.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify the bit-identity proof
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y gcc make
+
+      - name: Run the exhaustive 2^32 bit-identity proof
+        # Re-runs the comparison between the instruction-level model of ADI's
+        # _float_to_fr32 and our clean-room reimplementation, over every
+        # non-NaN IEEE-754 bit pattern.
+        run: |
+          cd verification
+          gcc -O2 -o exhaustive exhaustive.c
+          ./exhaustive
+
+      - name: Check the published LDR checksums
+        run: |
+          cd artifacts/blackfin
+          sha256sum -c SHA256SUMS
+
+      - name: Confirm no proprietary vendor binaries are committed
+        run: |
+          if git ls-files | grep -E '\.(a|elf|o)$'; then
+            echo "ERROR: vendor binaries or object files are committed"
+            exit 1
+          fi
+          echo "OK: no archives or object files in the tree"

@@ -102,15 +102,32 @@ arm64 macOS and is the authoritative reference for Blackfin instruction semantic
 
 ## Building the Blackfin modules
 
-Requires the native ADI GCC 8.0.0 toolchain (see [`docs/blackfin-native-spike.md`](docs/blackfin-native-spike.md))
-and the open-source `ldr-utils`:
+Copy `blackfin/config.sh.example` to `config.sh`, fill in the four required paths, then:
 
 ```sh
+source blackfin/config.sh
 blackfin/build-modules.sh          # all modules
 blackfin/build-modules.sh lines    # just one
 ```
 
-Output lands in `bfin-native-build/` as `<module>.ldr` plus a `summary.txt`.
+Output lands in `bfin-out/` as `<module>.ldr` plus a `summary.txt`.
+
+The script drives the Aleph project's **own Makefiles**, so source lists, include
+paths and per-module `module_custom.h` all come from the project itself — only the
+compiler, the LDR tool and the vendor libraries are substituted.
+
+### Prerequisites
+
+| Need | Where it comes from |
+|---|---|
+| ADI GCC 8.0.0 + Blackfin newlib | built from [`deanm1278/blackfin-plus-gnu`](https://github.com/deanm1278/blackfin-plus-gnu) — see [`docs/blackfin-native-spike.md`](docs/blackfin-native-spike.md) |
+| `ldr` (LDR writer) | [`neuschaefer/ldr-utils`](https://github.com/neuschaefer/ldr-utils) — GPL-2, ADI-authored, produces **byte-identical** output to ADI's `bfin-elf-ldr` |
+| ADI `fract*.h` headers | LGPL; ship with the ADI VisualDSP++ distribution or the reference toolchain. **Not included here** (see [Licensing](#licensing)) |
+| A checkout of `btrailor/aleph` | the synthesizer itself |
+
+Nothing here needs a commercial ADI licence. The only ADI artifacts you need are
+the LGPL *headers* (not the libraries), and the toolchain and LDR writer are both
+built from free upstream source.
 
 ---
 
@@ -150,8 +167,22 @@ The `float_to_fr32.c` and `bfin_circptr.c` reimplementations are released under 
 sources they replace.
 
 The ADI `fract*.h` headers used to compile Aleph's Blackfin sources are **not** included
-here; they are LGPL and are obtainable from the ADI VisualDSP++ distribution or from the
-reference toolchain.
+here. They are LGPL-licensed and ship with the ADI VisualDSP++ distribution; obtain
+them from there or from the reference toolchain.
+
+### Why reimplement rather than ship the vendor archives
+
+This is an open-source project, and that settles the question on its own: **an
+open-source build cannot require its users to fetch proprietary binaries.** Anyone
+rebuilding Aleph's Blackfin firmware should be able to do so from free sources.
+
+It also removes the last hard dependency on ADI's VisualDSP++ distribution. With these
+two small reimplementations, the entire Blackfin toolchain comes from free upstream
+source — the ADI GCC tree (which is itself open), `ldr-utils`, and this repository.
+
+The `float_to_fr32.c` reimplementation is not an approximation: it is proven
+**bit-identical** to the vendor binary across the entire input space (§ above), so
+switching to it changes nothing about the firmware's behaviour.
 
 ---
 
