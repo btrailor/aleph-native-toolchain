@@ -1,0 +1,23 @@
+# Build outputs
+build/
+build-*/
+*.o
+*.a
+*.elf
+*.log
+
+# Built toolchains and downloaded sources (re-fetched by the build scripts)
+avr32-tools-*/
+avr32-tools-src/
+downloads/
+work/
+
+# The ADI reference runtime + vendor DSP archives are PROPRIETARY and are
+# deliberately NOT part of this repository.
+bfin-inc/
+reflibs/
+libbfdsp.a
+libbffastfp.a
+
+# Local build output dir
+bfin-native-build/

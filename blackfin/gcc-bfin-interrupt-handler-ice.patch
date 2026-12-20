@@ -1,0 +1,42 @@
+Fix GCC's Blackfin backend internal compiler error on interrupt_handler functions.
+
+The Blackfin backend's interrupt-handler epilogue expansion
+(gcc/config/bfin/bfin.cc -> expand_interrupt_handler_epilogue ->
+gen_call_used_regs_seq -> leaf_function_p()) runs while an RTL sequence is
+open.  leaf_function_p() asserts that no sequence is open before walking the
+function body, so every function marked __attribute__((interrupt_handler))
+fails to compile:
+
+  bfin_lib/src/isr.c:64:1: internal compiler error: in leaf_function_p, at final.cc:4085
+  during RTL pass: pro_and_epilogue
+
+This reproduces with an empty function at every optimisation level, and no
+command-line flag avoids it.  The same code is present in GCC 14, so it is a
+long-standing Blackfin-backend bug rather than a GCC 16 regression.
+
+Instead of asserting, report "not a leaf function" conservatively.  A function
+whose body cannot be walked is not known to be a leaf, and this is what the
+caller needs: gen_call_used_regs_seq() only wants to avoid zeroing registers
+that are actually live.
+
+Apply from the top of the GCC source tree with:
+
+  patch -p1 < 0001-gcc-bfin-interrupt-handler-ice.patch
+
+--- a/gcc/final.cc	2026-12-19 23:48:35
++++ b/gcc/final.cc	2026-12-19 23:48:35
+@@ -4081,8 +4081,12 @@
+ {
+   rtx_insn *insn;
+ 
+-  /* Ensure we walk the entire function body.  */
+-  gcc_assert (!in_sequence_p ());
++  /* Ensure we walk the entire function body.  We cannot do that while a
++     sequence is open, so we conservatively report "not a leaf function"
++     instead of asserting.  The Blackfin backend hits this from its
++     interrupt-handler epilogue expansion.  */
++  if (in_sequence_p ())
++    return false;
+ 
+   /* Some back-ends (e.g. s390) want leaf functions to stay leaf
+      functions even if they call mcount.  */

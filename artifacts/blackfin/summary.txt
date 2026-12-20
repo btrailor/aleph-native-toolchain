@@ -1,0 +1,14 @@
+acid         OK  text=32692    ldr=36554   
+analyser     OK  text=13928    ldr=15334   
+dacs         OK  text=5460     ldr=6838    
+dsyn         OK  text=37292    ldr=41600   
+fmsynth      OK  text=32956    ldr=35400   
+grains       OK  text=30812    ldr=32834   
+lines        OK  text=27604    ldr=29658   
+mix          OK  text=6100     ldr=7510    
+monosynth    OK  text=28648    ldr=30854   
+pitch_shift  FAIL
+tape         OK  text=8392     ldr=9770    
+varilines    FAIL
+voder        OK  text=36312    ldr=38568   
+waves        OK  text=25164    ldr=47626   
