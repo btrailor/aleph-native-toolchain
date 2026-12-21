@@ -120,10 +120,35 @@ compiler, the LDR tool and the vendor libraries are substituted.
 
 | Need | Where it comes from |
 |---|---|
-| ADI GCC 8.0.0 + Blackfin newlib | built from [`deanm1278/blackfin-plus-gnu`](https://github.com/deanm1278/blackfin-plus-gnu) — see [`docs/blackfin-native-spike.md`](docs/blackfin-native-spike.md) |
+| ADI GCC 8.0.0 + Blackfin newlib | built from [`deanm1278/blackfin-plus-gnu`](https://github.com/deanm1278/blackfin-plus-gnu) — `blackfin/build-toolchain.sh` documents the full recipe, including every porting fix. See [`docs/blackfin-native-spike.md`](docs/blackfin-native-spike.md). |
 | `ldr` (LDR writer) | [`neuschaefer/ldr-utils`](https://github.com/neuschaefer/ldr-utils) — GPL-2, ADI-authored, produces **byte-identical** output to ADI's `bfin-elf-ldr` |
 | ADI `fract*.h` headers | LGPL; ship with the ADI VisualDSP++ distribution or the reference toolchain. **Not included here** (see [Licensing](#licensing)) |
 | A checkout of `btrailor/aleph` | the synthesizer itself |
+
+### Rebuilding from scratch
+
+Both toolchains are reproducible from free sources:
+
+```sh
+avr32/build-toolchain.sh        # AVR32: recovered Atmel patch set + upstream gcc-4.4.7
+blackfin/build-toolchain.sh     # Blackfin: ADI GCC 8 tree + binutils + newlib
+```
+
+`blackfin/build-toolchain.sh` documents every porting fix that was needed to
+build ADI's GCC 8 on Apple Silicon: the `config.guess`/`config.sub` refresh,
+zlib's `OS_CODE` → `Z_OS_CODE`, the `aarch64-*-darwin*` case in `gcc/config.host`,
+the 16 KB PCH page alignment in `host-darwin.c` (Apple Silicon uses 16 KB pages,
+GCC 4.4.7 hard-codes 4 KB), `bfin-modes.def`'s `PARTIAL_INT_MODE (DI, 40, PDI)`,
+the newlib `makedoc.c` type fixes, and libgcc's 32-bit-only `lib2funcs`. It also
+records the `bfin-elf-cc` symlink that newlib's build invokes but the recipe
+never creates.
+
+> **Note:** the Blackfin toolchain was originally built under `/tmp`, which
+> macOS clears on reboot. The script exists so the build is reproducible from
+> any machine without re-deriving the porting fixes by hand.
+
+The AVR32 toolchain does not need a host GNU gcc — Apple clang is sufficient.
+`texinfo` and `gperf` are not required; they are bootstrapped from source.
 
 Nothing here needs a commercial ADI licence. The only ADI artifacts you need are
 the LGPL *headers* (not the libraries), and the toolchain and LDR writer are both
