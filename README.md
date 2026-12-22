@@ -1,6 +1,6 @@
 # aleph-native-toolchain
 
-Native arm64 macOS toolchains for the [Aleph](https://github.com/btrailor/aleph) synthesizer —
+Native arm64 macOS toolchains for the [Aleph](https://github.com/btrailor/aleph) sound computer —
 AVR32 and Blackfin — with **no vendor binaries**.
 
 Both toolchains are built from recovered open sources on an Apple Silicon Mac, and the
