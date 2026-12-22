@@ -59,8 +59,6 @@ functionality comes from the two small reimplementations above plus the native `
 
 ### How bit-identity was proven
 
-Not by argument — by construction and exhaustive test.
-
 An **instruction-level model** of ADI's `_float_to_fr32` was built from two primary sources,
 both inside the recovered ADI toolchain tree:
 
@@ -213,6 +211,6 @@ switching to it changes nothing about the firmware's behaviour.
 
 ## Related
 
-- [`btrailor/aleph`](https://github.com/btrailor/aleph) — the synthesizer
+- [`btrailor/aleph`](https://github.com/btrailor/aleph) — the sound computer
 - [`btrailor/polly`](https://github.com/btrailor/polly) — the agent workspace where this
   work was carried out
