@@ -1,10 +1,41 @@
-# aleph-native-toolchain
+# aleph-toolchain
 
 Native arm64 macOS toolchains for the [Aleph](https://github.com/btrailor/aleph) sound computer —
 AVR32 and Blackfin — with **no vendor binaries**.
 
 Both toolchains are built from recovered open sources on an Apple Silicon Mac, and the
 Blackfin build links **zero ADI proprietary libraries**.
+
+**Everything lives in this one repository.** The prebuilt toolchains are published as
+[GitHub Release assets](#download-the-toolchains); the recipes, proofs and documentation
+that produced them are in the tree below.
+
+---
+
+## Download the toolchains
+
+Prebuilt, ready to use — no build required:
+
+**→ [Releases](https://github.com/btrailor/aleph-toolchain/releases)**
+
+| Asset | Size | What it is |
+|---|---|---|
+| `avr32-toolchain-3.4.3.820.tar.gz` | 33 MB | AVR32 cross-toolchain: gcc 4.4.7, binutils 2.23.1, newlib, Atmel's patch set. Native arm64. |
+| `blackfin-toolchain-adi-gcc8.tar.gz` | 42 MB | Blackfin cross-toolchain: ADI GCC 8.0.0, binutils 2.29.51, Blackfin newlib, libgcc, libgloss, and the open-source `ldr` writer. Native arm64. |
+| `blackfin-headers.tar.gz` | 2.8 MB | ADI's `fract*.h` and device headers (LGPL) — the header set the Blackfin sources compile against. |
+
+Verify after download:
+
+```sh
+shasum -a 256 -c SHA256SUMS
+```
+
+`SHA256SUMS` is committed in this repository's tree.
+
+These are build *outputs*, not re-fetchable packages: there is no upstream URL that produces
+an arm64 macOS AVR32 toolchain with the exact Atmel patch set, and the Blackfin one needs
+per-machine porting fixes. So the binaries are published as release assets, and the recipe
+that reproduces them lives in the tree.
 
 ---
 
@@ -36,9 +67,20 @@ verification/
   decode_check.c                host-side validation against Aleph's own emulators
   cand_model.inc                the candidate implementation, for comparison
   bitid_test.c                  on-target harness (runs under the ADI simulator)
-artifacts/blackfin/             the built LDR images + SHA256SUMS
+artifacts/blackfin/             LDR images built with ADI's PREBUILT gcc 8 (the reference set)
+artifacts/blackfin-native/      LDR images built with the SOURCE-BUILT native toolchain
 docs/                           the findings documents
+tools/
+  package-toolchains.sh         packs the toolchains and publishes them as a release
+  RELEASE_NOTES.md              the release notes, kept in the tree so they can be edited
+SHA256SUMS                      checksums for the released toolchain tarballs
 ```
+
+**Which LDR set to flash?** `artifacts/blackfin/` was built with ADI's **prebuilt** GCC 8
+(closed binary) and is the *reference*. `artifacts/blackfin-native/` was built with the
+**source-built** native toolchain and is what this work produced — flash that one. Keeping
+both means the reference is available as a control if the native images behave differently
+on hardware. See [`artifacts/blackfin-native/README.md`](artifacts/blackfin-native/README.md).
 
 ---
 
@@ -120,7 +162,7 @@ compiler, the LDR tool and the vendor libraries are substituted.
 |---|---|
 | ADI GCC 8.0.0 + Blackfin newlib | built from [`deanm1278/blackfin-plus-gnu`](https://github.com/deanm1278/blackfin-plus-gnu) — `blackfin/build-toolchain.sh` documents the full recipe, including every porting fix. See [`docs/blackfin-native-spike.md`](docs/blackfin-native-spike.md). |
 | `ldr` (LDR writer) | [`neuschaefer/ldr-utils`](https://github.com/neuschaefer/ldr-utils) — GPL-2, ADI-authored, produces **byte-identical** output to ADI's `bfin-elf-ldr` |
-| ADI `fract*.h` headers | LGPL; ship with the ADI VisualDSP++ distribution or the reference toolchain. **Not included here** (see [Licensing](#licensing)) |
+| ADI `fract*.h` headers | LGPL; published as the `blackfin-headers.tar.gz` release asset, and also shipped with the ADI VisualDSP++ distribution or the reference toolchain (see [Licensing](#licensing)) |
 | A checkout of `btrailor/aleph` | the synthesizer itself |
 
 ### Rebuilding from scratch
@@ -177,21 +219,28 @@ Worth fixing upstream in `btrailor/aleph`:
 
 ## Licensing
 
-This repository contains only original work: build recipes, two small reimplementations
-derived from a black-box analysis of a vendor binary's *observable behavior*, and
-documentation.
+This repository's **own contents** — build recipes, two small reimplementations derived
+from a black-box analysis of a vendor binary's *observable behavior*, and documentation — are
+original work, released under the **Unlicense** (public domain), matching the license of the
+Aleph `dsp/` and `modules/` sources they replace.
 
-**No ADI proprietary binaries are included.** Specifically excluded:
-`libbfdsp.a`, `libbffastfp.a`, and the ADI reference runtime (`libc.a`, `libm.a`,
-`libnosys.a`).
+**No ADI proprietary binaries are included**, in the tree or in the release assets.
+Specifically excluded: `libbfdsp.a`, `libbffastfp.a`, and the ADI reference runtime
+(`libc.a`, `libm.a`, `libnosys.a`).
 
-The `float_to_fr32.c` and `bfin_circptr.c` reimplementations are released under the
-**Unlicense** (public domain), matching the license of the Aleph `dsp/` and `modules/`
-sources they replace.
+The **release assets** are build outputs of free upstream toolchain sources, and carry those
+sources' licenses:
 
-The ADI `fract*.h` headers used to compile Aleph's Blackfin sources are **not** included
-here. They are LGPL-licensed and ship with the ADI VisualDSP++ distribution; obtain
-them from there or from the reference toolchain.
+- **GCC** — GPL-3 with GCC Runtime Library Exception
+- **binutils** — GPL-3
+- **newlib** — permissive (eBPPL-like)
+- **Atmel's AVR32 patch set** — shipped with AVR32-gnu-toolchain
+- **ADI's Blackfin GCC/binutils/newlib fork** — GNU GPL, per
+  [`deanm1278/blackfin-plus-gnu`](https://github.com/deanm1278/blackfin-plus-gnu)
+
+The ADI `fract*.h` headers used to compile Aleph's Blackfin sources are published as the
+`blackfin-headers.tar.gz` asset and are **LGPL-licensed** — they ship with the ADI
+VisualDSP++ distribution. The **proprietary** ADI *libraries* are not included.
 
 ### Why reimplement rather than ship the vendor archives
 
